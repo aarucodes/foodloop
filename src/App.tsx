@@ -38,31 +38,31 @@ export default function App() {
   return (
     <>
       <header className="sticky top-0 z-30 border-b border-line bg-surface">
-        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pt-3 sm:px-6">
+        <div className="mx-auto flex max-w-[88rem] flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 pt-3 sm:px-6">
           <a href="#/students" className="flex items-center gap-2 font-display text-xl font-bold tracking-tight"><img src="/favicon.svg" alt="" className="size-7" />FoodLoop</a>
           <div className="flex flex-wrap items-center gap-1">
             <button type="button" onClick={() => setAbout(true)} className="mr-2 inline-flex min-h-9 items-center gap-1.5 rounded-lg bg-warn-soft px-3 text-sm font-semibold text-warn">
-              <FlaskConical size={15} aria-hidden />Simulated data
+              <FlaskConical size="0.9375rem" aria-hidden />Simulated data
             </button>
             <p className="mr-1 text-sm font-semibold tabular-nums" aria-label="Simulated time" data-testid="clock">{clock(state.now)}{day > 0 && `, day ${day + 1}`}</p>
             <Button variant="ghost" className="px-2.5" aria-label="Move the clock forward 15 minutes" onClick={() => dispatch({ type: 'tick', minutes: 15 })}>+15 min</Button>
             <Button variant="ghost" className="px-2.5" aria-label="Move the clock forward 1 hour" onClick={() => dispatch({ type: 'tick', minutes: 60 })}>+1 h</Button>
-            <Button variant="ghost" className="px-2.5" aria-label="Restart the demo" title="Restart the demo" onClick={() => dispatch({ type: 'reset' })}><RotateCcw size={16} aria-hidden /></Button>
+            <Button variant="ghost" className="px-2.5" aria-label="Restart the demo" title="Restart the demo" onClick={() => dispatch({ type: 'reset' })}><RotateCcw size="1rem" aria-hidden /></Button>
           </div>
         </div>
-        <nav aria-label="Dashboards" className="mx-auto flex max-w-7xl overflow-x-auto px-2 sm:px-4">
+        <nav aria-label="Dashboards" className="mx-auto flex max-w-[88rem] overflow-x-auto px-2 sm:px-4">
           {ROUTES.map(({ path, label, icon: Icon }) => (
             <a
               key={path} href={path} aria-current={path === route.path ? 'page' : undefined}
               className={`flex min-h-11 items-center gap-2 border-b-2 px-3 text-sm font-semibold whitespace-nowrap ${path === route.path ? 'border-brand text-ink' : 'border-transparent text-muted hover:text-ink'}`}
             >
-              <Icon size={16} aria-hidden className="max-sm:hidden" />{label}
+              <Icon size="1rem" aria-hidden className="max-sm:hidden" />{label}
             </a>
           ))}
         </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6"><route.Page /></main>
+      <main className="mx-auto max-w-[88rem] px-4 py-8 sm:px-6"><route.Page /></main>
 
       <Toast />
       {about && <IntegrationsDialog onClose={() => setAbout(false)} />}
@@ -83,9 +83,9 @@ function Toast() {
     <div role="status" className="pointer-events-none fixed inset-x-4 bottom-20 z-40 flex justify-center lg:bottom-6">
       {notice && (
         <div className="pointer-events-auto flex max-w-lg items-center gap-3 rounded-xl bg-ink py-2 pr-2 pl-4 text-sm text-white">
-          {notice.tone === 'good' ? <CircleCheck size={18} className="shrink-0" aria-hidden /> : <TriangleAlert size={18} className="shrink-0 text-amber-300" aria-hidden />}
+          {notice.tone === 'good' ? <CircleCheck size="1.125rem" className="shrink-0" aria-hidden /> : <TriangleAlert size="1.125rem" className="shrink-0 text-amber-300" aria-hidden />}
           {notice.text}
-          <button type="button" aria-label="Dismiss" onClick={() => dispatch({ type: 'dismissNotice', id: notice.id })} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-white/10"><X size={16} /></button>
+          <button type="button" aria-label="Dismiss" onClick={() => dispatch({ type: 'dismissNotice', id: notice.id })} className="grid size-9 shrink-0 place-items-center rounded-lg hover:bg-white/10"><X size="1rem" /></button>
         </div>
       )}
     </div>

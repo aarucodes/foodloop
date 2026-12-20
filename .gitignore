@@ -26,3 +26,10 @@ dist-ssr
 # Playwright
 test-results
 playwright-report
+
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key

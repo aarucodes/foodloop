@@ -1,7 +1,8 @@
 import { useState } from 'react'
 import { TriangleAlert } from 'lucide-react'
+import { FoodArt } from '../components/FoodArt'
 import { OutletOperations } from '../components/OutletOperations'
-import { Button, Empty, FoodTile, PageHead, Section, Segmented, Stats, Tag } from '../components/ui'
+import { Button, Empty, PageHead, Section, Segmented, Stats, Tag } from '../components/ui'
 import { atRiskUnits, saleCutoff } from '../services/matchingEngine'
 import { duration } from '../services/time'
 import { newLotId, useFoodLoop } from '../store/context'
@@ -45,7 +46,7 @@ export default function InstamartDashboard() {
           </div>
           {shown.length === 0 ? <Empty>No batches are at risk. Regular sales should clear everything in time.</Empty> : (
             <div className="panel relative overflow-x-auto">
-              <table className="w-full min-w-[720px] text-sm">
+              <table className="w-full min-w-[46rem] text-sm">
                 <thead className="border-b border-line text-left text-muted">
                   <tr>
                     <th className="px-4 py-3 font-medium">Product</th>
@@ -61,7 +62,7 @@ export default function InstamartDashboard() {
                     <tr key={b.id}>
                       <td className="px-4 py-3">
                         <div className="flex items-center gap-3">
-                          <FoodTile icon={b.icon} />
+                          <FoodArt image={b.image} className="h-14 w-18 rounded-lg" />
                           <div><p className="font-semibold">{b.title}</p><p className="text-xs text-muted">{b.sku}, ₹{b.mrp}</p></div>
                         </div>
                       </td>
@@ -69,7 +70,7 @@ export default function InstamartDashboard() {
                       <td className="px-3 py-3 text-right tabular-nums">{b.dailyVelocity}</td>
                       <td className="px-3 py-3 text-right tabular-nums">{duration(b.expiresAt - state.now)}</td>
                       <td className="px-3 py-3 text-right">
-                        {risk > 0 ? <Tag tone="warn"><TriangleAlert size={12} aria-hidden />{risk} units</Tag> : <span className="text-muted">None</span>}
+                        {risk > 0 ? <Tag tone="warn"><TriangleAlert size="0.75rem" aria-hidden />{risk} units</Tag> : <span className="text-muted">None</span>}
                       </td>
                       <td className="px-4 py-3 text-right">
                         {risk > 0 && (state.now < saleCutoff(b)

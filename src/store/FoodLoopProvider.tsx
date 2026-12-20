@@ -5,7 +5,7 @@ import { FoodLoopContext } from './context'
 import { reducer } from './reducer'
 
 /** Bump when AppState changes shape so old saves are ignored. */
-const KEY = 'foodloop:v1'
+const KEY = 'foodloop:v2'
 
 function parse(raw: string | null): AppState | null {
   try {

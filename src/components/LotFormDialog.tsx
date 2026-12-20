@@ -1,9 +1,10 @@
 import { useState, type FormEvent } from 'react'
 import { useFoodLoop, newLotId } from '../store/context'
-import type { Category, Diet, FoodIcon, Storage } from '../types'
+import type { Category, Diet, FoodImage, Storage } from '../types'
 import { Button, Dialog } from './ui'
 
-const ICON: Record<string, FoodIcon> = { cooked: 'bowl', bakery: 'bread' }
+/** Custom food gets a generic picture for its type. */
+const IMAGE: Record<string, FoodImage> = { cooked: 'meal', bakery: 'pav' }
 
 export function LotFormDialog({ outletId, onClose, onCreated }: { outletId: string; onClose: () => void; onCreated: (id: string) => void }) {
   const { dispatch, state } = useFoodLoop()
@@ -22,7 +23,7 @@ export function LotFormDialog({ outletId, onClose, onCreated }: { outletId: stri
     dispatch({
       type: 'addLot', id,
       lot: {
-        outletId, title: text('title'), icon: ICON[category], category, diet: text('diet') as Diet,
+        outletId, title: text('title'), image: IMAGE[category], category, diet: text('diet') as Diet,
         allergens: text('allergens').split(',').map((a) => a.trim()).filter(Boolean),
         storage: text('storage') as Storage, unit: 'portion', unitKg: num('grams') / 1000,
         initialQty: num('qty'), mrp: num('mrp'), floorPrice: num('floorPrice'),

@@ -25,7 +25,7 @@ export default function RestaurantDashboard() {
         <select aria-label="Restaurant" value={outletId} onChange={(e) => { setOutletId(e.target.value); setPlanLotId(null) }} className="field w-auto">
           {restaurants.map((o) => <option key={o.id} value={o.id}>{o.name}</option>)}
         </select>
-        <Button variant="primary" onClick={() => setLogging(true)}><Plus size={16} aria-hidden />Log surplus</Button>
+        <Button variant="primary" onClick={() => setLogging(true)}><Plus size="1rem" aria-hidden />Log surplus</Button>
       </PageHead>
       <Stats
         items={[

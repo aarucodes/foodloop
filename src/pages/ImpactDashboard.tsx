@@ -87,12 +87,12 @@ export default function ImpactDashboard() {
 
         <Section title="Activity">
           {state.activity.length === 0 ? <Empty>Nothing has happened yet.</Empty> : (
-            <ol className="panel max-h-[480px] divide-y divide-line overflow-y-auto text-sm" tabIndex={0} aria-label="Activity feed">
+            <ol className="panel max-h-[32rem] divide-y divide-line overflow-y-auto text-sm" tabIndex={0} aria-label="Activity feed">
               {state.activity.map((x) => {
                 const Icon = FEED_ICON[x.kind]
                 return (
                   <li key={x.id} className="flex gap-3 px-4 py-3">
-                    <Icon size={16} className="mt-0.5 shrink-0 text-muted" aria-hidden />
+                    <Icon size="1rem" className="mt-0.5 shrink-0 text-muted" aria-hidden />
                     <span className="flex-1">{x.text}</span>
                     <time className="shrink-0 text-muted tabular-nums">{when(x.at, state.now)}</time>
                   </li>

@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { createInitialState, START } from '../services/mockData'
 import {
-  atRiskUnits, donateCutoff, planRecovery, rankNgos, saleCutoff, suggestPrice,
+  atRiskUnits, donateCutoff, forecastUnits, planRecovery, rankNgos, saleCutoff, sellUntil, suggestPrice,
+  type Strategy,
 } from '../services/matchingEngine'
 import { rescueRate, todayImpact } from '../services/impact'
 import type { AppState } from '../types'
@@ -64,6 +65,82 @@ describe('recovery engine', () => {
     const s = createInitialState()
     expect(atRiskUnits(s.batches.find((b) => b.id === 'b-milk')!, s.now)).toBeGreaterThan(0)
     expect(atRiskUnits(s.batches.find((b) => b.id === 'b-eggs')!, s.now)).toBe(0)
+  })
+})
+
+describe('sales forecast', () => {
+  const lemon = () => lotOf(createInitialState(), 'lemon-rice')
+
+  it('stops counting sales at the NGO cut-off when auto-donate is on', () => {
+    const lot = lemon()
+    expect(sellUntil(lot, START)).toBe(donateCutoff(lot))
+    expect(donateCutoff(lot) - START).toBe(120)
+    // Hours after the hand-over to NGOs must not add sales.
+    expect(forecastUnits(lot, 50, START)).toBeLessThan(forecastUnits({ ...lot, autoDonate: false }, 50, START))
+  })
+
+  it('uses the full sale window when auto-donate is off', () => {
+    const lot = { ...lemon(), autoDonate: false }
+    expect(sellUntil(lot, START)).toBe(saleCutoff(lot))
+  })
+
+  it('shrinks to zero as the cut-off approaches', () => {
+    const lot = lemon()
+    const units = [0, 30, 60, 90, 119].map((m) => forecastUnits(lot, 50, START + m))
+    expect(units).toEqual([...units].sort((a, b) => b - a))
+    expect(units.at(-1)).toBe(0)
+  })
+
+  it('forecasts no sales after the cut-off while an NGO can still take the food', () => {
+    const s = createInitialState()
+    const lot = lotOf(s, 'lemon-rice')
+    const at = donateCutoff(lot) + 5
+    const p = planRecovery(lot, outletFor(s, 'lemon-rice'), s.ngos, s.donations, at)
+    expect(p.sellQty).toBe(0)
+    expect(p.donateQty).toBe(42)
+  })
+
+  it('gives lemon rice a cautious split that mostly goes to NGOs', () => {
+    const p = planFor(createInitialState(), 'lemon-rice')
+    expect([p.sellQty, p.donateQty, p.uncoveredQty]).toEqual([10, 32, 0])
+    expect(p.expectedRevenue).toBe(500)
+  })
+
+  it('does not exceed what the simulated evening then sells by the cut-off by more than 2', () => {
+    let s = createInitialState()
+    const p = planFor(s, 'lemon-rice')
+    s = run(s,
+      { type: 'applyPlan', lotId: 'lemon-rice', price: p.price, allocations: p.allocations, autoDonate: true },
+      { type: 'tick', minutes: 120 })
+    const sold = s.orders.flatMap((o) => o.lines).filter((l) => l.lotId === 'lemon-rice').reduce((a, l) => a + l.qty, 0)
+    expect(sold).toBeGreaterThan(0)
+    expect(p.sellQty - sold).toBeLessThanOrEqual(2)
+  })
+
+  it('reconciles sold, donated and uncovered units for every lot, time, strategy and setting', () => {
+    const s = createInitialState()
+    for (const lot of s.lots.filter((l) => l.remaining > 0))
+      for (const strategy of ['balanced', 'sell', 'donate'] as Strategy[])
+        for (const autoDonate of [true, false])
+          for (let now = START; now <= lot.expiresAt + 30; now += 15) {
+            const p = planRecovery(lot, outletFor(s, lot.id), s.ngos, s.donations, now, { strategy, autoDonate })
+            expect(p.sellQty + p.donateQty + p.uncoveredQty).toBe(lot.remaining)
+            expect(Math.min(p.sellQty, p.donateQty, p.uncoveredQty)).toBeGreaterThanOrEqual(0)
+            if (now >= saleCutoff(lot)) expect(p.sellQty).toBe(0)
+          }
+  })
+
+  it('re-plans a partly sold lot against what is left, and still accounts for the original 42', () => {
+    let s = createInitialState()
+    s = run(s,
+      { type: 'applyPlan', lotId: 'lemon-rice', price: 50, allocations: [], autoDonate: true },
+      { type: 'setCartQty', lotId: 'lemon-rice', qty: 5 },
+      { type: 'checkout', fulfilment: 'pickup' })
+    const p = planFor(s, 'lemon-rice')
+    expect(p.sellQty + p.donateQty + p.uncoveredQty).toBe(37)
+    s = run(s, { type: 'applyPlan', lotId: 'lemon-rice', price: p.price, allocations: p.allocations, autoDonate: true })
+    const offered = s.donations.filter((d) => d.lotId === 'lemon-rice').reduce((a, d) => a + d.qty, 0)
+    expect(5 + lotOf(s, 'lemon-rice').remaining + offered).toBe(42)
   })
 })
 

@@ -34,6 +34,8 @@ export const RULES: Record<Category, CategoryRule> = {
 
 /** The engine never plans sales further ahead than this. */
 const HORIZON_HOURS = 5
+/** Plan on 80% of expected demand, so a slow evening does not strand food. */
+const FORECAST_MARGIN = 0.8
 /** Travel time reserved before the auto-donate cut-off. */
 const TRAVEL_ALLOWANCE = 45
 /** Smallest donation worth sending a volunteer for. */
@@ -46,6 +48,13 @@ export const saleCutoff = (l: Pick<SurplusLot, 'category' | 'expiresAt'>): SimTi
   l.expiresAt - RULES[l.category].saleBuffer
 export const donateCutoff = (l: Pick<SurplusLot, 'category' | 'expiresAt'>): SimTime =>
   l.expiresAt - RULES[l.category].donateBuffer - TRAVEL_ALLOWANCE
+/**
+ * When student sales are expected to end. With auto-donate on, unsold food leaves at the
+ * NGO cut-off, so later hours must not be counted. Anything still listed after the cut-off
+ * (too little for a pickup, or no NGO available) can sell until the sale cut-off.
+ */
+export const sellUntil = (l: Pick<SurplusLot, 'category' | 'expiresAt' | 'autoDonate'>, now: SimTime): SimTime =>
+  l.autoDonate && now < donateCutoff(l) ? donateCutoff(l) : saleCutoff(l)
 export const isBuyable = (l: SurplusLot, now: SimTime) =>
   l.status === 'listed' && l.remaining > 0 && now < saleCutoff(l)
 
@@ -69,16 +78,16 @@ const demandLift = (price: number, mrp: number) => 0.4 + 1.5 * clamp(1 - price /
 export const demandPerHour = (lot: SurplusLot, price: number) =>
   RULES[lot.category].demandPerHour * demandLift(price, lot.mrp)
 
-const sellingHours = (lot: SurplusLot, now: SimTime) =>
-  clamp((saleCutoff(lot) - now) / 60, 0, HORIZON_HOURS)
+const hoursUntil = (end: SimTime, now: SimTime) => clamp((end - now) / 60, 0, HORIZON_HOURS)
 
+/** Units expected to sell inside the eligible window, after the safety margin. */
 export const forecastUnits = (lot: SurplusLot, price: number, now: SimTime) =>
-  Math.floor(demandPerHour(lot, price) * sellingHours(lot, now))
+  Math.floor(demandPerHour(lot, price) * hoursUntil(sellUntil(lot, now), now) * FORECAST_MARGIN)
 
 export function suggestPrice(lot: SurplusLot, now: SimTime): number {
   const rule = RULES[lot.category]
   const urgency = 1 - clamp((saleCutoff(lot) - now) / rule.urgencyWindow)
-  const baseline = rule.demandPerHour * Math.max(0.5, sellingHours(lot, now))
+  const baseline = rule.demandPerHour * Math.max(0.5, hoursUntil(saleCutoff(lot), now))
   const pressure = clamp(lot.remaining / baseline - 0.5)
   const discount = clamp(0.25 + 0.3 * urgency + 0.2 * pressure, 0, 0.7)
   const rounded = Math.round((lot.mrp * (1 - discount)) / 5) * 5
@@ -170,14 +179,18 @@ export interface RecoveryPlan {
 }
 
 export function planRecovery(
-  lot: SurplusLot, outlet: Outlet, ngos: Ngo[], donations: Donation[], now: SimTime,
-  { price: priceOverride, strategy = 'balanced' }: { price?: number; strategy?: Strategy } = {},
+  listing: SurplusLot, outlet: Outlet, ngos: Ngo[], donations: Donation[], now: SimTime,
+  { price: priceOverride, strategy = 'balanced', autoDonate = listing.autoDonate }: { price?: number; strategy?: Strategy; autoDonate?: boolean } = {},
 ): RecoveryPlan {
+  const lot = { ...listing, autoDonate }
   const suggestedPrice = suggestPrice(lot, now)
   const price = priceOverride ?? suggestedPrice
-  const forecast = forecastUnits(lot, price, now)
-  const sellQty = strategy === 'donate' ? 0 : Math.min(lot.remaining, forecast)
   const matches = rankNgos(lot, outlet, ngos, donations, now)
+  // Past the cut-off, auto-donate offers the lot straight away if any NGO can still take it.
+  const leavingNow =
+    autoDonate && now >= donateCutoff(lot) && lot.remaining * lot.unitKg >= MIN_PICKUP_KG && matches.some((m) => !m.blockedBy)
+  const forecast = leavingNow ? 0 : forecastUnits(lot, price, now)
+  const sellQty = strategy === 'donate' ? 0 : Math.min(lot.remaining, forecast)
 
   let rest = lot.remaining - sellQty
   const allocations: Allocation[] = []
@@ -196,9 +209,16 @@ export function planRecovery(
     reasons.push('You chose to donate everything an NGO can safely take.')
   } else if (now >= saleCutoff(lot)) {
     reasons.push('The student sale window has closed, so nothing is planned for sale.')
+  } else if (leavingNow) {
+    reasons.push('The NGO cut-off has passed, so unsold food goes to NGOs now and no sales are forecast.')
   } else {
+    const end = sellUntil(lot, now)
+    const hours = hoursUntil(end, now)
     reasons.push(
-      `At ₹${price} (${off}% off), about ${forecast} could sell within ${duration(sellingHours(lot, now) * 60)}. You have ${lot.remaining}.`,
+      hours === HORIZON_HOURS
+        ? `Sales are forecast for the next ${HORIZON_HOURS} hours only, the furthest ahead this engine plans.`
+        : `Sales are forecast for ${duration(hours * 60)}, until ${clock(end)}, when ${end === saleCutoff(lot) ? 'student sales close' : 'unsold food goes to NGOs'}.`,
+      `At ₹${price} (${off}% off) we assume ${demandPerHour(lot, price).toFixed(1)} sales an hour. After a ${Math.round((1 - FORECAST_MARGIN) * 100)}% safety margin, that is ${forecast} in total. You have ${lot.remaining}.`,
     )
   }
   if (donateQty > 0) {
@@ -215,10 +235,10 @@ export function planRecovery(
   } else {
     reasons.push(`What is left over is under ${MIN_PICKUP_KG} kg, too little for a separate pickup.`)
   }
-  if (now < donateCutoff(lot)) {
+  if (autoDonate && now < donateCutoff(lot)) {
     const day = Math.floor(donateCutoff(lot) / DAY) - Math.floor(now / DAY)
     reasons.push(
-      `Unsold food is offered to NGOs automatically ${day > 0 ? `in ${duration(donateCutoff(lot) - now)}` : `at ${clock(donateCutoff(lot))}`}, while it is still safe to serve.`,
+      `Anything still unsold is offered to NGOs automatically ${day > 0 ? `in ${duration(donateCutoff(lot) - now)}` : `at ${clock(donateCutoff(lot))}`}, while it is still safe to serve.`,
     )
   }
 

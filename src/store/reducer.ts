@@ -79,7 +79,7 @@ function offer(s: AppState, lot: SurplusLot, allocations: Allocation[]): number 
     takeFromLot(lot, qty)
     const donation: Donation = {
       id: nextId(s, 'd'), lotId: lot.id, outletId: lot.outletId, source: lot.source, ngoId,
-      title: lot.title, icon: lot.icon, diet: lot.diet, storage: lot.storage, allergens: lot.allergens,
+      title: lot.title, image: lot.image, diet: lot.diet, storage: lot.storage, allergens: lot.allergens,
       unit: lot.unit, qty, kg: qty * lot.unitKg, expiresAt: lot.expiresAt, offeredAt: s.now,
       status: 'offered', peopleServed: null,
     }
@@ -200,7 +200,7 @@ export function reducer(state: AppState, action: Action): AppState {
       if (qty <= 0 || s.now >= saleCutoff(b)) return state
       b.qty -= qty
       s.lots.unshift({
-        id: action.id, outletId: b.outletId, source: 'instamart', title: b.title, icon: b.icon,
+        id: action.id, outletId: b.outletId, source: 'instamart', title: b.title, image: b.image,
         category: b.category, diet: b.diet, allergens: b.allergens, storage: b.storage, unit: b.unit,
         unitKg: b.unitKg, initialQty: qty, remaining: qty, mrp: b.mrp, floorPrice: b.floorPrice,
         price: null, createdAt: s.now, expiresAt: b.expiresAt, status: 'draft', autoDonate: true,

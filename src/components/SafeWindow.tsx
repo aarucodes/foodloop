@@ -22,7 +22,7 @@ export function SafeWindow({ now, from, until, deadline, verb, marker }: Props) 
   return (
     <div>
       <p className={`mb-1.5 flex items-center gap-1.5 text-xs font-medium ${urgent ? 'text-warn' : 'text-muted'}`}>
-        <Clock size={13} aria-hidden />
+        <Clock size="0.8125rem" aria-hidden />
         {left > 0 ? `${verb} ${duration(left)}` : 'Window closed'}
       </p>
       <div className="relative h-1.5 rounded-full bg-line" aria-hidden>

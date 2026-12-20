@@ -1,8 +1,9 @@
 import { useRef, useState } from 'react'
 import { MapPin, ShoppingBag } from 'lucide-react'
+import { FoodArt } from '../components/FoodArt'
 import { SafeWindow } from '../components/SafeWindow'
-import { Button, DietMark, Empty, FoodTile, PageHead, Section, Segmented, Stepper, Tag } from '../components/ui'
-import { distanceKm, isBuyable, saleCutoff, studentScore } from '../services/matchingEngine'
+import { Button, DietMark, Empty, PageHead, Section, Segmented, Stepper, Tag } from '../components/ui'
+import { distanceKm, isBuyable, sellUntil, studentScore } from '../services/matchingEngine'
 import { when } from '../services/time'
 import { useFoodLoop } from '../store/context'
 import { cartLines, DROP_FEE } from '../store/reducer'
@@ -33,7 +34,7 @@ export default function StudentDashboard() {
     .filter((l) => !budget || l.price! <= budget)
     .map((lot) => ({ lot, outlet: outletOf(lot.outletId), score: studentScore(lot, outletOf(lot.outletId), student, now) }))
     .sort((a, b) =>
-      sort === 'price' ? a.lot.price! - b.lot.price! : sort === 'soon' ? saleCutoff(a.lot) - saleCutoff(b.lot) : b.score - a.score)
+      sort === 'price' ? a.lot.price! - b.lot.price! : sort === 'soon' ? sellUntil(a.lot, now) - sellUntil(b.lot, now) : b.score - a.score)
 
   const bag = cartLines(state)
   const items = bag.reduce((a, l) => a + l.qty, 0)
@@ -47,7 +48,7 @@ export default function StudentDashboard() {
     <>
       <PageHead
         title="Good food, ending soon"
-        sub={<span className="inline-flex items-center gap-1.5"><MapPin size={16} aria-hidden />Near {student.hostel}. Surplus from tonight's kitchens and stores, at lower prices.</span>}
+        sub={<span className="inline-flex items-center gap-1.5"><MapPin size="1rem" aria-hidden />Near {student.hostel}. Surplus from tonight's kitchens and stores, at lower prices.</span>}
       />
 
       <div className="mb-5 flex flex-wrap items-center gap-2">
@@ -61,7 +62,7 @@ export default function StudentDashboard() {
         </select>
       </div>
 
-      <div className="grid items-start gap-8 pb-20 lg:grid-cols-[minmax(0,1fr)_340px] lg:pb-0">
+      <div className="grid items-start gap-8 pb-20 lg:grid-cols-[minmax(0,1fr)_21rem] lg:pb-0">
         <div>
           {shown.length === 0 && (
             <Empty>{available.length ? 'Nothing matches these filters. Try a wider budget or diet.' : 'No surplus is on sale right now. Restaurants and Instamart can list more from their dashboards.'}</Empty>
@@ -70,17 +71,18 @@ export default function StudentDashboard() {
             {shown.map(({ lot, outlet }) => {
               const qty = state.cart[lot.id] ?? 0
               return (
-                <li key={lot.id} data-testid={`lot-${lot.id}`} className="panel flex flex-col p-4">
-                  <div className="flex items-start justify-between">
-                    <FoodTile icon={lot.icon} large />
-                    <Tag tone="brand">{Math.round((1 - lot.price! / lot.mrp) * 100)}% off</Tag>
+                <li key={lot.id} data-testid={`lot-${lot.id}`} className="panel flex flex-col overflow-hidden">
+                  <div className="relative">
+                    <FoodArt image={lot.image} className="h-40 w-full p-3" />
+                    <span className="absolute top-3 right-3"><Tag tone="solid">{Math.round((1 - lot.price! / lot.mrp) * 100)}% off</Tag></span>
                   </div>
-                  <h3 className="mt-3 text-lg leading-snug">{lot.title}</h3>
+                  <div className="flex flex-1 flex-col p-4">
+                  <h3 className="text-lg leading-snug">{lot.title}</h3>
                   <p className="text-sm text-muted">{outlet.name}, {distanceKm(outlet.location, student.location).toFixed(1)} km</p>
                   <div className="mt-2"><DietMark diet={lot.diet} /></div>
                   <p className="mt-1 mb-4 text-xs text-muted">{lot.allergens.length ? `Contains ${lot.allergens.join(', ').toLowerCase()}` : 'No allergens declared'}</p>
                   <div className="mt-auto">
-                    <SafeWindow now={now} from={lot.createdAt} until={lot.expiresAt} deadline={saleCutoff(lot)} verb="Order within" />
+                    <SafeWindow now={now} from={lot.createdAt} until={sellUntil(lot, now)} deadline={sellUntil(lot, now)} verb="Order within" />
                     <div className="mt-4 flex items-end justify-between gap-2">
                       <div>
                         <p><span className="text-xl font-semibold">₹{lot.price}</span> <s className="text-sm text-muted">₹{lot.mrp}</s></p>
@@ -90,6 +92,7 @@ export default function StudentDashboard() {
                         ? <Stepper value={Math.min(qty, lot.remaining)} max={lot.remaining} label={lot.title} onChange={(n) => dispatch({ type: 'setCartQty', lotId: lot.id, qty: n })} />
                         : <Button variant="primary" aria-label={`Add ${lot.title}`} onClick={() => dispatch({ type: 'setCartQty', lotId: lot.id, qty: 1 })}>Add</Button>}
                     </div>
+                  </div>
                   </div>
                 </li>
               )
@@ -140,7 +143,7 @@ export default function StudentDashboard() {
           type="button" onClick={() => bagRef.current?.scrollIntoView({ block: 'start' })}
           className="fixed inset-x-4 bottom-4 z-20 flex min-h-12 items-center justify-between rounded-xl bg-brand px-4 font-semibold text-white lg:hidden"
         >
-          <span className="flex items-center gap-2"><ShoppingBag size={18} aria-hidden />View bag ({items})</span><span>₹{subtotal + fee}</span>
+          <span className="flex items-center gap-2"><ShoppingBag size="1.125rem" aria-hidden />View bag ({items})</span><span>₹{subtotal + fee}</span>
         </button>
       )}
     </>

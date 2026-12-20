@@ -5,8 +5,11 @@ export type Source = 'restaurant' | 'instamart'
 export type Category = 'cooked' | 'bakery' | 'dairy' | 'produce' | 'packaged'
 export type Diet = 'veg' | 'egg' | 'nonveg'
 export type Storage = 'hot' | 'ambient' | 'chilled'
-export type FoodIcon =
-  | 'bowl' | 'rice' | 'bread' | 'croissant' | 'milk' | 'leaf' | 'salad' | 'drumstick' | 'package' | 'fruit'
+/** Keys of the illustrations in components/FoodArt.tsx. */
+export type FoodImage =
+  | 'lemon-rice' | 'veg-biryani' | 'chicken-biryani' | 'idli-vada' | 'curd-rice' | 'sambar-rice'
+  | 'croissant' | 'sourdough' | 'pav' | 'bread' | 'bananas' | 'spinach' | 'salad'
+  | 'milk' | 'yoghurt' | 'paneer' | 'eggs' | 'meal'
 
 export interface GeoPoint {
   lat: number
@@ -51,7 +54,7 @@ export interface SurplusLot {
   outletId: string
   source: Source
   title: string
-  icon: FoodIcon
+  image: FoodImage
   category: Category
   diet: Diet
   allergens: string[]
@@ -78,7 +81,7 @@ export interface InventoryBatch {
   outletId: string
   sku: string
   title: string
-  icon: FoodIcon
+  image: FoodImage
   category: Category
   diet: Diet
   allergens: string[]
@@ -129,7 +132,7 @@ export interface Donation {
   source: Source
   ngoId: string
   title: string
-  icon: FoodIcon
+  image: FoodImage
   diet: Diet
   storage: Storage
   allergens: string[]

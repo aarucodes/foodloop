@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Snowflake } from 'lucide-react'
-import { Button, Dialog, DietMark, Empty, FoodTile, PageHead, Section, Tag } from '../components/ui'
+import { FoodArt } from '../components/FoodArt'
+import { Button, Dialog, DietMark, Empty, PageHead, Section, Tag } from '../components/ui'
 import { DEFAULT_ASSUMPTIONS } from '../services/impact'
 import { distanceKm, openCapacityKg, pickupEta } from '../services/matchingEngine'
 import { when } from '../services/time'
@@ -105,7 +106,7 @@ function DonationCard({ d, children }: { d: Donation; children: React.ReactNode 
   return (
     <li className="panel p-4 text-sm">
       <div className="flex gap-3">
-        <FoodTile icon={d.icon} />
+        <FoodArt image={d.image} className="h-14 w-18 rounded-lg" />
         <div>
           <p className="font-semibold">{d.qty} × {d.title}</p>
           <p className="text-muted">{d.kg.toFixed(1)} kg from {outlet.name}</p>
@@ -113,7 +114,7 @@ function DonationCard({ d, children }: { d: Donation; children: React.ReactNode 
       </div>
       <div className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1">
         <DietMark diet={d.diet} />
-        {d.storage === 'chilled' && <Tag tone="ngo"><Snowflake size={12} aria-hidden />Keep chilled</Tag>}
+        {d.storage === 'chilled' && <Tag tone="ngo"><Snowflake size="0.75rem" aria-hidden />Keep chilled</Tag>}
       </div>
       <p className="mt-1.5 text-xs text-muted">{d.allergens.length ? `Contains ${d.allergens.join(', ').toLowerCase()}` : 'No allergens declared'}</p>
       <p className="mt-1.5 mb-4 text-muted">{km.toFixed(1)} km, about {pickupEta(km)} min away. Serve by <strong className="font-semibold text-ink">{when(d.expiresAt, state.now)}</strong>.</p>

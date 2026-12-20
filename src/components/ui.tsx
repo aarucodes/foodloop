@@ -1,8 +1,6 @@
 import { useEffect, useId, useRef, type ButtonHTMLAttributes, type ReactNode } from 'react'
-import {
-  Apple, Croissant, Drumstick, Leaf, Milk, Minus, Package, Plus, Salad, Sandwich, Soup, Wheat, X, type LucideIcon,
-} from 'lucide-react'
-import type { Diet, FoodIcon } from '../types'
+import { Minus, Plus, X } from 'lucide-react'
+import type { Diet } from '../types'
 
 const VARIANTS = {
   primary: 'bg-brand text-white hover:bg-brand-dark',
@@ -28,6 +26,7 @@ const TONES = {
   brand: 'bg-brand-soft text-brand-dark',
   ngo: 'bg-ngo-soft text-ngo',
   warn: 'bg-warn-soft text-warn',
+  solid: 'bg-brand text-white',
 }
 
 export function Tag({ tone = 'neutral', children }: { tone?: keyof typeof TONES; children: ReactNode }) {
@@ -97,15 +96,17 @@ export function Stepper({ value, max, label, onChange }: { value: number; max: n
   const btn = 'grid size-9 place-items-center rounded-md hover:bg-canvas disabled:opacity-40'
   return (
     <div className="inline-flex items-center rounded-lg border border-line bg-surface">
-      <button type="button" className={btn} aria-label={`Remove one ${label}`} onClick={() => onChange(value - 1)}><Minus size={16} /></button>
+      <button type="button" className={btn} aria-label={`Remove one ${label}`} onClick={() => onChange(value - 1)}><Minus size="1rem" /></button>
       <span className="min-w-7 text-center text-sm font-semibold tabular-nums">{value}</span>
-      <button type="button" className={btn} aria-label={`Add one ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}><Plus size={16} /></button>
+      <button type="button" className={btn} aria-label={`Add one ${label}`} disabled={value >= max} onClick={() => onChange(value + 1)}><Plus size="1rem" /></button>
     </div>
   )
 }
 
-/** Native modal: focus trapping, Escape and inertness come from the browser. */
-export function Dialog({ title, onClose, children, wide }: { title: string; onClose: () => void; children: ReactNode; wide?: boolean }) {
+const DIALOG_WIDTH = { sm: 'max-w-lg', md: 'max-w-3xl', lg: 'max-w-6xl' }
+
+/** The footer stays in view while the body scrolls. Native modal: focus trapping, Escape and inertness come from the browser. */
+export function Dialog({ title, onClose, children, footer, size = 'sm' }: { title: string; onClose: () => void; children: ReactNode; footer?: ReactNode; size?: keyof typeof DIALOG_WIDTH }) {
   const ref = useRef<HTMLDialogElement>(null)
   const id = useId()
   useEffect(() => {
@@ -118,28 +119,15 @@ export function Dialog({ title, onClose, children, wide }: { title: string; onCl
       ref={ref} aria-labelledby={id}
       onCancel={(e) => { e.preventDefault(); onClose() }}
       onMouseDown={(e) => { if (e.target === e.currentTarget) onClose() }}
-      className={`m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl bg-surface p-0 text-ink ${wide ? 'max-w-3xl' : 'max-w-lg'}`}
+      className={`m-auto max-h-[92dvh] w-[calc(100%-1.5rem)] overflow-y-auto rounded-2xl bg-surface p-0 text-ink ${DIALOG_WIDTH[size]}`}
     >
       <div className="sticky top-0 z-10 flex items-center justify-between gap-4 border-b border-line bg-surface px-5 py-3">
         <h2 id={id} className="text-xl">{title}</h2>
-        <button type="button" aria-label="Close" onClick={onClose} className="grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-canvas"><X size={20} /></button>
+        <button type="button" aria-label="Close" onClick={onClose} className="grid size-10 shrink-0 place-items-center rounded-lg text-muted hover:bg-canvas"><X size="1.25rem" /></button>
       </div>
       <div className="p-5">{children}</div>
+      {footer && <div className="sticky bottom-0 z-10 border-t border-line bg-surface px-5 py-3">{footer}</div>}
     </dialog>
-  )
-}
-
-const ICONS: Record<FoodIcon, LucideIcon> = {
-  bowl: Soup, rice: Wheat, bread: Sandwich, croissant: Croissant, milk: Milk, leaf: Leaf, salad: Salad,
-  drumstick: Drumstick, package: Package, fruit: Apple,
-}
-
-export function FoodTile({ icon, large }: { icon: FoodIcon; large?: boolean }) {
-  const Icon = ICONS[icon]
-  return (
-    <span className={`grid shrink-0 place-items-center rounded-lg bg-brand-soft text-brand ${large ? 'size-14' : 'size-10'}`}>
-      <Icon size={large ? 28 : 20} strokeWidth={1.75} aria-hidden />
-    </span>
   )
 }
 

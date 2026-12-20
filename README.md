@@ -43,6 +43,7 @@ The clock in the header is simulated. Moving it forward runs simulated shoppers,
 | Outlets, NGOs, people, stock, prices | Fictional |
 | Shoppers who buy when the clock moves | Simulated |
 | 13 days of history on the Impact page | Simulated |
+| Food pictures | Illustrations drawn in code, not product photos |
 | Payments, delivery, notifications | Not built |
 | Swiggy and Instamart | Not connected |
 
@@ -51,7 +52,7 @@ The clock in the header is simulated. Moving it forward runs simulated shoppers,
 See [`src/services/matchingEngine.ts`](src/services/matchingEngine.ts).
 
 1. **Price.** Starts at 25% off and discounts more as the sale deadline nears or stock outweighs expected demand. It never goes below the outlet's lowest price.
-2. **Forecast.** Assumed hourly demand for the food type, adjusted for the discount and the time left to sell.
+2. **Forecast.** Assumed hourly demand for the food type, adjusted for the discount, over the hours food is really on sale. With auto-donate on, that ends when unsold food goes to NGOs. It looks at most 5 hours ahead and keeps a 20% safety margin.
 3. **NGO safety limits.** An NGO is ruled out if it is closed to offers, has declined this food, is vegetarian-only and the food is not, lacks cold storage for chilled food, is full, is too far away, or cannot arrive in time.
 4. **NGO score.** Proximity 35, capacity fit 30, time to spare 20, need tonight 15.
 5. **Plan.** Expected sales go to students and the rest is offered to NGOs. The partner can change the price, sell all or donate all.

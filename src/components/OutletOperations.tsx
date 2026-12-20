@@ -1,12 +1,13 @@
 import { useState } from 'react'
 import { PackageCheck, Sparkles } from 'lucide-react'
-import { donateCutoff, saleCutoff } from '../services/matchingEngine'
+import { FoodArt } from './FoodArt'
+import { donateCutoff, sellUntil } from '../services/matchingEngine'
 import { when } from '../services/time'
 import { useFoodLoop } from '../store/context'
 import type { DonationStatus, OrderStatus } from '../types'
 import { PlanDialog } from './PlanDialog'
 import { SafeWindow } from './SafeWindow'
-import { Button, DietMark, Empty, FoodTile, Section, Tag } from './ui'
+import { Button, DietMark, Empty, Section, Tag } from './ui'
 
 const DONATION_LABEL: Record<DonationStatus, string> = {
   offered: 'Waiting for reply', accepted: 'Accepted, awaiting pickup', collected: 'On its way', distributed: 'Served',
@@ -45,7 +46,7 @@ export function OutletOperations({ outletId, planLotId, onPlan }: Props) {
           <ul className="space-y-3">
             {drafts.map((l) => (
               <li key={l.id} className="panel flex flex-wrap items-center gap-4 p-4">
-                <FoodTile icon={l.icon} />
+                <FoodArt image={l.image} className="h-14 w-18 rounded-lg" />
                 <div className="min-w-40 flex-1">
                   <p className="font-semibold">{l.remaining} × {l.title}</p>
                   <div className="mt-2 max-w-72">
@@ -54,7 +55,7 @@ export function OutletOperations({ outletId, planLotId, onPlan }: Props) {
                 </div>
                 <div className="flex gap-2">
                   <Button variant="ghost" onClick={() => dispatch({ type: 'withdrawLot', lotId: l.id })}>Withdraw</Button>
-                  <Button variant="primary" onClick={() => onPlan(l.id)}><Sparkles size={16} aria-hidden />Plan recovery</Button>
+                  <Button variant="primary" onClick={() => onPlan(l.id)}><Sparkles size="1rem" aria-hidden />Plan recovery</Button>
                 </div>
               </li>
             ))}
@@ -67,7 +68,7 @@ export function OutletOperations({ outletId, planLotId, onPlan }: Props) {
             {listed.map((l) => (
               <li key={l.id} className="panel p-4">
                 <div className="flex flex-wrap items-center gap-4">
-                  <FoodTile icon={l.icon} />
+                  <FoodArt image={l.image} className="h-14 w-18 rounded-lg" />
                   <div className="min-w-40 flex-1">
                     <p className="font-semibold">{l.title}</p>
                     <p className="text-sm text-muted">{l.remaining} of {l.initialQty} left at ₹{l.price} <s>₹{l.mrp}</s></p>
@@ -79,7 +80,7 @@ export function OutletOperations({ outletId, planLotId, onPlan }: Props) {
                 </div>
                 <div className="mt-3">
                   <SafeWindow
-                    now={now} from={l.createdAt} until={l.expiresAt} deadline={saleCutoff(l)} verb="On sale for another"
+                    now={now} from={l.createdAt} until={l.expiresAt} deadline={sellUntil(l, now)} verb="On sale for another"
                     marker={l.autoDonate ? { at: donateCutoff(l), label: `Unsold food goes to NGOs ${when(donateCutoff(l), now)}` } : undefined}
                   />
                   <p className="mt-1.5 text-xs text-muted">
@@ -111,7 +112,7 @@ export function OutletOperations({ outletId, planLotId, onPlan }: Props) {
                 </p>
                 {o.status === 'placed'
                   ? <Button className="mt-3 w-full" onClick={() => dispatch({ type: 'markReady', orderId: o.id })}>Mark ready</Button>
-                  : <Button variant="primary" className="mt-3 w-full" onClick={() => dispatch({ type: 'handOver', orderId: o.id })}><PackageCheck size={16} aria-hidden />Code matches, hand over</Button>}
+                  : <Button variant="primary" className="mt-3 w-full" onClick={() => dispatch({ type: 'handOver', orderId: o.id })}><PackageCheck size="1rem" aria-hidden />Code matches, hand over</Button>}
               </li>
             ))}
           </ul>

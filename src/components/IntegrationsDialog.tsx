@@ -4,7 +4,7 @@ import { Dialog, Tag } from './ui'
 
 export function IntegrationsDialog({ onClose }: { onClose: () => void }) {
   return (
-    <Dialog title="What is simulated" onClose={onClose} wide>
+    <Dialog title="What is simulated" onClose={onClose} size="md">
       <p className="text-sm">
         <strong>Everything in this prototype is simulated.</strong> Outlets, NGOs, people, prices and orders are fictional. FoodLoop makes no calls to Swiggy and is not affiliated with it. The recovery engine does run, as a rule-based scoring model on your device.
       </p>
@@ -32,7 +32,7 @@ export function IntegrationsDialog({ onClose }: { onClose: () => void }) {
       </p>
       <ul className="mt-3 flex flex-wrap gap-x-5 gap-y-2 text-sm font-semibold text-brand">
         {([['Builder docs', DOCS.home], ['Access rules', DOCS.access], ['GitHub readme', DOCS.manifest]] as const).map(([label, href]) => (
-          <li key={href}><a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">{label}<ExternalLink size={13} aria-hidden /></a></li>
+          <li key={href}><a href={href} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 underline">{label}<ExternalLink size="0.8125rem" aria-hidden /></a></li>
         ))}
       </ul>
     </Dialog>

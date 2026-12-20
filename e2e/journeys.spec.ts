@@ -81,10 +81,37 @@ test('state survives reload, syncs across tabs, and resets', async ({ page, cont
   await expect(page.getByTestId('clock')).toHaveText('7:30 PM')
 })
 
+test('recovery plan fits a 1440 x 900 screen without scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await go(page, 'Restaurants')
+  await page.getByRole('button', { name: 'Plan recovery' }).click()
+  await expect(page.getByTestId('split')).toContainText('10')
+  await expect(page.getByTestId('split')).toContainText('32')
+  const dialog = page.getByRole('dialog')
+  const box = await dialog.evaluate((d) => ({ content: d.scrollHeight, visible: d.clientHeight }))
+  expect(box.content).toBeLessThanOrEqual(box.visible)
+  await expect(page.getByRole('button', { name: 'Apply plan' })).toBeInViewport({ ratio: 1 })
+})
+
+test('every food on sale has its own illustration', async ({ page }) => {
+  const shown = await page.locator('main li [data-food]').evaluateAll((els) => els.map((e) => e.getAttribute('data-food')))
+  expect(shown).toHaveLength(7)
+  expect(new Set(shown).size).toBe(7)
+  await expect(page.getByTestId('lot-sourdough').locator('[data-food=sourdough] svg')).toBeVisible()
+})
+
 test('no page overflows on a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 800 })
   for (const tab of ['Students', 'Restaurants', 'Instamart', 'NGOs', 'Impact']) {
     await go(page, tab)
     expect(await page.evaluate(() => document.documentElement.scrollWidth), tab).toBeLessThanOrEqual(375)
+  }
+})
+
+test('no page overflows at 1920 x 1080', async ({ page }) => {
+  await page.setViewportSize({ width: 1920, height: 1080 })
+  for (const tab of ['Students', 'Restaurants', 'Instamart', 'NGOs', 'Impact']) {
+    await go(page, tab)
+    expect(await page.evaluate(() => document.documentElement.scrollWidth), tab).toBeLessThanOrEqual(1920)
   }
 })
